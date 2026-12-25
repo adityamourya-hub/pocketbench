@@ -1,0 +1,51 @@
+name: Release
+
+# Push a tag such as v0.1.0. Everything in CI has to pass, including the run on a device, and the APK
+# that was tested is the one that is published.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: The tag must match the app and the tool
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "versionName = \"$version\"" app/build.gradle.kts
+          grep -q "^version = \"$version\"" python/pyproject.toml
+          grep -q "__version__ = \"$version\"" python/src/pocketbench/__init__.py
+          grep -q "^## \[$version\]" CHANGELOG.md
+      - uses: actions/download-artifact@v5
+        with:
+          name: pocketbench-debug-apk
+          path: apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          apk="pocketbench-$version-debug.apk"
+          cp "$(find apk -path '*apk/debug*' -name '*.apk' | head -1)" "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^(## )?\[/ {on=0} on' CHANGELOG.md > notes.md
+          cat >> notes.md <<'NOTES'
+          ### Installing
+
+          Download the APK on an arm64 phone with Android 11 or later and open it. Android asks for
+          permission to install from your browser or file manager. This is a debug build, so that
+          `pocketbench run` can start tests and read results over adb. Each release is signed with a new
+          debug key: uninstall the previous version first, and share any sessions you want to keep.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --title "PocketBench $version" --notes-file notes.md

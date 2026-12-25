@@ -1,0 +1,21 @@
+name: Results from a phone
+description: Share a session file
+title: "Results: [phone], [model]"
+labels: [results]
+body:
+  - type: textarea
+    id: file
+    attributes:
+      label: Session file
+      description: Attach the file from "Share session file", zipped or renamed to .txt.
+    validations:
+      required: true
+  - type: textarea
+    id: conditions
+    attributes:
+      label: Conditions
+      description: Room temperature, phone case, other apps, anything unusual.
+  - type: textarea
+    id: llama-bench
+    attributes:
+      label: llama-bench on the same phone and model file, if you have it

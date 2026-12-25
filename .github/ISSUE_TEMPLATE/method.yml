@@ -1,0 +1,15 @@
+name: A measurement looks wrong
+description: Question or challenge how something is measured
+labels: [method]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: Which number, and why do you doubt it?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Another tool's result, a source line in the engine, or a session file.

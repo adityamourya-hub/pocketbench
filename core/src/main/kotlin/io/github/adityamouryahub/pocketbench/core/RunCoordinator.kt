@@ -201,12 +201,13 @@ class RunCoordinator(
         val request = GenRequest(nextPrompt(promptTokens), outputTokens)
         val observed = generate(request)
         val left = foreground.interruptions != interruptionsBefore || !foreground.isForeground.value
-        val reason = Validity.reasonToReject(outputTokens, observed.usage, observed.failure, left, needsExactCount = pair != null)
+        val reason = Validity.reasonToReject(outputTokens, observed.usage, observed.failure, left)
         sink.append(
             Record.Trial(
                 id = id, pair = pair, startNanos = observed.startNanos, requestedTokens = outputTokens,
                 inputTokens = observed.usage?.inputTokens, cachedTokens = observed.usage?.cachedTokens,
-                outputTokens = observed.usage?.outputTokens, reportedTokens = observed.usage?.reportedTokens, wallNanos = observed.wallNanos,
+                outputTokens = observed.usage?.outputTokens, reportedTokens = observed.usage?.reportedTokens,
+                countExact = observed.usage?.countExact ?: false, wallNanos = observed.wallNanos,
                 firstTextNanos = observed.firstTextNanos, firstAnswerNanos = observed.firstAnswerNanos,
                 sdkTokensPerSecond = observed.usage?.sdkTokensPerSecond, sdkTtftMs = observed.usage?.sdkTtftMs,
                 valid = reason == null, reason = reason,

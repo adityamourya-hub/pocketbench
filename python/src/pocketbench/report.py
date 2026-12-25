@@ -10,7 +10,7 @@ from pocketbench.charts import number
 from pocketbench.session import Session
 from pocketbench.stats import Analysis, BaselineRow, Spread, analyse
 
-# Independent methods should agree within noise. More than this points to a wrong token count.
+# Two independent methods should agree within noise. More than this points to a wrong token count.
 MAX_DISAGREEMENT = 0.10
 
 REASONS = {
@@ -18,12 +18,9 @@ REASONS = {
     "hang": "The engine stopped responding",
     "no_result": "The engine ended without a result",
     "estimated_counts": "The engine only estimated its token counts",
-    "uncertain_count": "The model stopped early, so its exact length is unknown",
+    "no_rate": "The engine did not report a speed",
     "short_output": "The model stopped before half the requested length",
     "prompt_cached": "Part of the prompt came from the cache",
-    "prefill_mismatch": "The two halves of a pair had different prompt costs",
-    "same_length": "Both halves of a pair produced the same number of tokens",
-    "non_positive_difference": "The longer generation was not slower",
 }
 
 CSS = """
@@ -105,6 +102,13 @@ def render(session: Session) -> str:
     )
 
 
+def _doubtful(row: BaselineRow) -> bool:
+    """Judged on the shortest prompt only: with long ones, varying prefill time moves the cross-check."""
+    return (
+        row.paired is not None and row.disagreement > MAX_DISAGREEMENT and not row.decode.overlaps(row.paired)
+    )
+
+
 def _banner(title: str, text: str) -> str:
     return f'<div class="banner"><p><strong>{escape(title)}</strong><br>{escape(text)}</p></div>'
 
@@ -128,12 +132,12 @@ def _banners(session: Session, result: Analysis) -> list[str]:
     if failed:
         listed = "; ".join(f"{c['name']}: {c['value']}" for c in failed)
         out.append(_banner("Run with checks overridden", f"{listed}. Results may not be comparable."))
-    if any(row.disagreement > MAX_DISAGREEMENT for row in result.baseline):
+    if result.baseline and _doubtful(result.baseline[0]):
         out.append(
             _banner(
                 "The two timing methods disagree",
-                "Paired timing and the SDK's own rate differ by more than 10%. "
-                "Treat the speeds as doubtful until the reason is known.",
+                "The engine's rate and paired timing give clearly different speeds for the shortest prompt, "
+                "where they should match. Treat the results as doubtful.",
             )
         )
     if result.missed_cooldowns:
@@ -188,7 +192,7 @@ def _baseline(rows: list[BaselineRow]) -> list[str]:
     names = [f"{row.prompt_tokens:,} tokens" for row in rows]
     out = [
         "<section><h2>Decode speed by prompt length</h2>"
-        '<p class="note">Each dot is one pair of generations, the tick is the median. The axis does not start at zero.</p>'
+        '<p class="note">Each dot is one generation, the tick is the median. The axis does not start at zero.</p>'
         + charts.ranges(
             "Decode speed by prompt length",
             "tokens/s",
@@ -208,15 +212,15 @@ def _baseline(rows: list[BaselineRow]) -> list[str]:
         f"<tr><td>{escape(name)}</td><td>{row.pairs}</td><td>{number(row.decode.median)}</td>"
         f"<td>{_span(row.decode)}</td><td>{number(row.prefill.median) if row.prefill else 'n/a'}</td>"
         f"<td>{number(row.first_text_ms.median) if row.first_text_ms else 'n/a'}</td>"
-        f"<td>{number(row.sdk_decode.median) if row.sdk_decode else 'n/a'}</td></tr>"
+        f"<td>{number(row.paired.median) if row.paired else 'n/a'}</td></tr>"
         for name, row in zip(names, rows, strict=True)
     )
     out.append(
         "<section><h2>All baseline figures</h2>"
-        '<p class="note">Medians of valid pairs, speeds in tokens/s. The last column is the SDK\'s own rate, '
-        "measured independently. It should be close.</p>"
-        '<div class="scroll"><table><thead><tr><th>Prompt</th><th>Pairs</th><th>Decode</th>'
-        "<th>Range</th><th>Prefill</th><th>First text, ms</th><th>SDK rate</th></tr></thead>"
+        '<p class="note">Medians, speeds in tokens/s. The cross-check measures decode speed '
+        "a second way. It should be close for short prompts and gets noisier with longer ones.</p>"
+        '<div class="scroll"><table><thead><tr><th>Prompt</th><th>Runs</th><th>Decode</th>'
+        "<th>Range</th><th>Prefill</th><th>First text, ms</th><th>Cross-check</th></tr></thead>"
         f"<tbody>{cells}</tbody></table></div></section>"
     )
     return out

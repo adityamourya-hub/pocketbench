@@ -66,7 +66,7 @@ fun reasonText(reason: String): String =
         "hang" -> "The engine stopped responding"
         "no_result" -> "The engine ended without a result"
         "estimated_counts" -> "The engine only estimated its token counts"
-        "uncertain_count" -> "The model stopped early, so its exact length is unknown"
+        "no_rate" -> "The engine did not report a speed"
         "short_output" -> "The model stopped too early"
         "prompt_cached" -> "Part of the prompt came from the cache"
         else -> reason.replace('_', ' ')

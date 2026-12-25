@@ -19,42 +19,42 @@ bytes are waiting. For ordinary English that is about three tokens.
   The first few tokens share one, so 256 tokens are reported as 252 to 255.
 - **Prefill time is never reported.** The field exists but stays 0 when streaming.
 
-The engine's own decode rate is sound in this version. It divides the releases by the time between
-them, and both start equally late. PocketBench uses that as an independent check, as described below.
+## What PocketBench uses instead
 
-## Two generations instead of one
+**Decode speed** is the engine's own rate. It divides the text releases by the time between the first and
+the last, and in this version both begin equally late, so the errors cancel. The rate covers decoding
+only. A prefill that takes a little longer one time cannot disturb it.
 
-Each baseline trial is a pair: one generation of a single token, then one of N tokens, with prompts of
-the same length. A generation of n tokens costs
-
-```
-wall(n) = prefill + (n + tail) * step
-```
-
-where `step` is the time to decode one token and `tail` is any decoding that the engine does after the
-last token. Subtracting the two removes everything that does not depend on length:
+**Prefill speed** needs a second generation. Each baseline trial is a pair with prompts of the same
+length: one generation of a single token, then a long one. What remains of the short one, once its own
+decoding is taken off, is prefill:
 
 ```
-step         = (wall(N) - wall(1)) / (N - 1)
-decode speed = 1 / step
-prefill      = wall(1) - (1 + tail) * step
+step     = 1 / decode speed
+prefill  = wall(1) - (1 + tail) * step
 ```
 
-`N` has to be the number of tokens really decoded. When the reported count is within eight of the limit,
-the model ran into the limit, so the limit is the true count. When it is further off, the model stopped
-by itself and the exact number cannot be known, so the pair is left out. The file keeps both numbers.
-
-`tail` never affects decode speed, only prefill. It is 0 in RunAnywhere 0.20.27. Later versions
+`tail` is any decoding that the engine does after the last token. It is 0 in RunAnywhere 0.20.27. Later
+versions
 [run one more step](https://github.com/RunanywhereAI/runanywhere-sdks/blob/v0.20.37/engines/llamacpp/llamacpp_backend.cpp#L1367)
 to restore their prompt cache, which makes it 1. Each session file records the value that applied, as
 `tail_steps`.
 
-**What can still go wrong:** if prefill takes longer in one half of the pair than in the other, that
-difference leaks into `step`, divided by N − 1. Repeats and cooldowns are there to expose it.
+**The cross-check** measures decode speed a second way, from the pair:
 
-**The cross-check:** the paired result and the SDK's own rate are obtained in different ways, so they
-should agree. Reports show both, and warn when they are more than 10% apart. This is how the counting
-problem above was found.
+```
+decode speed = (N - 1) / (wall(N) - wall(1))
+```
+
+It shares neither the clock nor the token count with the engine's rate, so the two agreeing is good
+evidence for both. `N` has to be the number of tokens really decoded. When the reported count is within
+eight of the limit, the model ran into the limit, and the limit is the true count. Otherwise the model
+stopped by itself and the pair has no cross-check, though its other figures stand.
+
+Reports show both, and warn when they clearly differ for the shortest prompt. With long prompts the
+cross-check is noisy, because any variation in prefill time lands in it. An earlier version of PocketBench
+used it as the main result. A full run in an emulator showed why that was wrong: at 1,024 prompt tokens
+it scattered between 24 and 40 tokens/s while the engine's rate stayed between 25 and 26.
 
 ## Prompts that cannot be cached
 
@@ -63,7 +63,7 @@ skip whatever the next one shares with it, so a repeated prompt would look nearl
 trial on.
 
 Every prompt therefore starts with four words that are unique within the session. The rest of the text
-is the same for a given size, so both halves of a pair cost the same to evaluate. Where the engine
+is the same for a given size, so prompts of one size cost the same to evaluate. Where the engine
 reports cached tokens, a trial with more than 64 of them is excluded. The chat template accounts for
 the rest.
 
@@ -82,8 +82,7 @@ Headroom comes from
 [`PowerManager.getThermalHeadroom`](https://developer.android.com/games/optimize/adpf/thermal). It is
 read at most every ten seconds, as Android asks. 1.0 means severe throttling.
 
-A sustained run uses the SDK's own decode rate, because pairs would add a second generation to every
-iteration. That rate does not depend on the token count, so iterations that end early still count.
+A sustained run measures decode speed only. Pairs would add a second generation to every iteration.
 
 ## What is left out
 
@@ -93,14 +92,13 @@ A trial does not count when
 | --- | --- |
 | `left_foreground` | The app was not in front the whole time. Android may move it to slower cores. |
 | `short_output` | The model stopped before half the requested length. |
-| `uncertain_count` | The model stopped before the limit, so the exact token count is unknown. Applies to pairs only. |
-| `estimated_counts` | The engine guessed its token counts. Applies to pairs only. |
+| `estimated_counts` | The engine guessed its token counts, so its rate is a guess too. |
+| `no_rate` | The engine did not report a speed. |
 | `prompt_cached` | Part of the prompt came from the cache. |
 | `hang`, or an engine error code | No event for 60 seconds, or the engine reported a failure. |
 
 It stays in the file with its reason. Nothing is ever retried silently, since a retry would hide the
-instability a profiler should expose. The tool also rejects a pair when its halves had different
-prompt costs or when the longer half was not slower.
+instability a profiler should expose.
 
 ## Memory
 
@@ -110,7 +108,7 @@ file-backed. Android can drop those pages and read them again, unlike private me
 
 ## Medians and ranges
 
-Reports show the median, minimum and maximum of the valid pairs. With five repeats, a standard
+Reports show the median, minimum and maximum of the valid trials. With five repeats, a standard
 deviation or a 95th percentile would suggest precision that is not there. `pocketbench compare` calls
 two results different only when their ranges do not overlap.
 
@@ -131,8 +129,9 @@ The method depends on engine behaviour, so an upgrade is not just a version bump
 `engines/llamacpp/llamacpp_backend.cpp` of the new version, check:
 
 1. what happens after the decode loop, and set `RunAnywhereEngine.tailSteps` to match;
-2. whether `completion_tokens` is still a count of releases. Later versions report the real count, and
-   then `ReleaseCount` must no longer be applied;
+2. whether `completion_tokens` is still a count of releases. Later versions report the real count. Then
+   `ReleaseCount` must no longer be applied, and the engine's rate reads slightly high, by about 1.6% at
+   128 tokens, because only its clock still starts late;
 3. whether a prompt cache exists, and if so pass `cached_input_tokens` through as `cachedTokens`;
 4. how the engine picks its thread count, and update `DeviceProbe.info`.
 

@@ -84,6 +84,7 @@ sealed interface Record {
         @SerialName("out") val outputTokens: Int?,
         /** The engine's own count, which can differ. See [ReleaseCount]. */
         @SerialName("out_reported") val reportedTokens: Int?,
+        @SerialName("out_exact") val countExact: Boolean,
         @SerialName("wall_ns") val wallNanos: Long,
         /** Request to the first text of any kind. */
         @SerialName("first_text_ns") val firstTextNanos: Long?,

@@ -45,8 +45,7 @@ data class Summary(
                 .filter { it.size == 2 }
                 .mapNotNull { pair ->
                     val (short, long) = pair.sortedBy { it.requestedTokens }
-                    val estimate = TwoPoint.estimate(short.toGeneration(), long.toGeneration(), tailSteps)
-                    (estimate as? TwoPointResult.Estimate)?.let { pair[0].pair!!.substringBeforeLast('-') to it }
+                    PairResult.of(short, long, tailSteps)?.let { pair[0].pair!!.substringBeforeLast('-') to it }
                 }.groupBy({ it.first }, { it.second })
                 .map { (label, estimates) ->
                     val decode = estimates.map { it.decodeTokensPerSecond }

@@ -25,6 +25,15 @@ def test_reproduces_every_shared_vector(repo):
         assert got.prefill_tps == pytest.approx(expect["prefill_tps"]), case["name"]
 
 
+def test_reproduces_every_pair_vector(repo):
+    cases = json.loads((repo / "schema/vectors/pair.json").read_text())["cases"]
+    assert cases
+    for case in cases:
+        got = stats.evaluate_pair(case["short"], case["long"], case["tail_steps"])
+        for field, want in case["expect"].items():
+            assert getattr(got, field) == pytest.approx(want), f"{case['name']}: {field}"
+
+
 def test_baseline_recovers_the_simulated_speed(tmp_path):
     path = tmp_path / "s.jsonl"
     simulate.write(path, plan="baseline", seed=3, decode_tps=12.5, noise=0.0)
@@ -35,24 +44,31 @@ def test_baseline_recovers_the_simulated_speed(tmp_path):
         assert row.decode.median == pytest.approx(12.5)
 
 
-def test_the_two_timing_methods_agree_when_token_counts_are_right(tmp_path):
+def test_the_two_timing_methods_agree(tmp_path):
     path = tmp_path / "s.jsonl"
     simulate.write(path, plan="baseline", seed=3, decode_tps=10, noise=0.0)
-    row = stats.analyse(session.load(path)).baseline[0]
-    assert row.sdk_decode.median == pytest.approx(row.decode.median, rel=0.01)
-    assert row.disagreement < 0.01
+    for row in stats.analyse(session.load(path)).baseline:
+        assert row.paired.median == pytest.approx(row.decode.median, rel=0.01)
+        assert row.disagreement < 0.01
 
 
-def test_using_the_engines_own_count_would_skew_the_result(tmp_path):
+def test_a_miscounted_length_shows_up_as_disagreement(tmp_path):
     path = tmp_path / "s.jsonl"
     simulate.write(path, plan="baseline", seed=3, decode_tps=10, noise=0.0)
     loaded = session.load(path)
     for trial in loaded.trials:
-        assert trial["out_reported"] <= trial["out"]
-        trial["out"] = trial["out_reported"]
+        if trial["req_out"] > 1:
+            trial["out"] = 100
     row = stats.analyse(loaded).baseline[0]
-    assert row.decode.median < 9.95
-    assert row.disagreement > 0.005
+    assert row.decode.median == pytest.approx(10)
+    assert row.disagreement > 0.2
+
+
+def test_a_model_that_stops_early_still_gives_a_speed(baseline_file):
+    loaded = session.load(baseline_file)
+    next(t for t in loaded.trials if t["id"] == "p64-1-long").update(out=90, out_exact=False)
+    row = stats.analyse(loaded).baseline[0]
+    assert (row.pairs, len(row.paired.values)) == (5, 4)
 
 
 def test_invalid_trials_never_reach_a_median(baseline_file):
@@ -63,14 +79,6 @@ def test_invalid_trials_never_reach_a_median(baseline_file):
     result = stats.analyse(loaded)
     assert result.baseline[0].pairs == 4
     assert result.excluded == {"short_output": 1}
-
-
-def test_a_pair_whose_halves_do_not_match_is_counted_as_excluded(baseline_file):
-    loaded = session.load(baseline_file)
-    next(t for t in loaded.trials if t["id"] == "p64-1-long")["in"] += 50
-    result = stats.analyse(loaded)
-    assert result.baseline[0].pairs == 4
-    assert result.excluded == {"prefill_mismatch": 1}
 
 
 def test_retention_reflects_throttling(tmp_path):

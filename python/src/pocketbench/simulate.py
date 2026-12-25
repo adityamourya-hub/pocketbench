@@ -82,7 +82,8 @@ class _Phone:
         self.records.append(
             {
                 "t": "trial", "id": trial_id, "pair": pair, "start_ns": start, "req_out": requested,
-                "in": tokens_in, "cached": None, "out": requested, "out_reported": releases, "wall_ns": self.now - start,
+                "in": tokens_in, "cached": None, "out": requested, "out_reported": releases, "out_exact": True,
+                "wall_ns": self.now - start,
                 "first_text_ns": round(first), "first_answer_ns": round(first), "sdk_tps": round(sdk, 4),
                 "sdk_ttft_ms": round(first / 1e6), "valid": True, "reason": None,
             }

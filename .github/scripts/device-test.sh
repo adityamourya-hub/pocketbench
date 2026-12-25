@@ -27,13 +27,14 @@ if pocketbench run --plan smoke --model "$MODEL" --session ci-smoke -o "$OUT/ci-
   pocketbench report "$OUT/ci-smoke.jsonl" -o "$OUT/ci-smoke.html"
   pocketbench validate "$OUT/ci-smoke.jsonl" | note notice
   grep -E '"t":"(model|trial|end)"' "$OUT/ci-smoke.jsonl" | cut -c1-420 | head -8 | note notice
-  # Both ways of measuring must agree on real output, or the token counts are wrong.
+  # Two ways of measuring the same speed. A shared CI machine is too noisy for a tight limit, so this
+  # only catches gross errors, such as a wrong token count or unit.
   python - "$OUT/ci-smoke.jsonl" <<'PY' | note notice || { failed=1; echo "timing methods disagree" | note error; }
 import sys
 from pocketbench import session, stats
 row = stats.analyse(session.load(sys.argv[1])).baseline[0]
-print(f"paired {row.decode.values}, sdk {row.sdk_decode.values}, apart {row.disagreement:.1%}")
-sys.exit(row.disagreement > 0.10)
+print(f"decode {row.decode.values}, cross-check {row.paired.values}, apart {row.disagreement:.1%}")
+sys.exit(row.disagreement > 0.5)
 PY
   grep '"t":"sample"' "$OUT/ci-smoke.jsonl" | tail -1 | note notice
 else

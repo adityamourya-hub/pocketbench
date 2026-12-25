@@ -83,7 +83,7 @@ class DeviceProbe(private val context: Context, private val clock: Clock) : Ther
         val cool = thermal.status == 0 && (thermal.headroom ?: 0f) < MAX_START_HEADROOM
         return listOf(
             Check(
-                Condition("charging", !plugged, if (plugged) "charging" else "on battery"),
+                Condition("charging", !plugged, if (plugged) "plugged in" else "on battery"),
                 "Unplugged", "Charging heats the phone. Unplug it, or use wireless debugging.", blocking = true,
             ),
             Check(

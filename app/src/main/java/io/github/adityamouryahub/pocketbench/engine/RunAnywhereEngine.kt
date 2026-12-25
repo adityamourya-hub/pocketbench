@@ -169,12 +169,8 @@ class RunAnywhereEngine(private val context: Context, private val clock: Clock) 
                                         reportedTokens = usage.output_tokens,
                                         sdkTokensPerSecond = usage.decode_tokens_per_second.takeIf { it > 0 },
                                         sdkTtftMs = usage.ttft_ms.takeIf { it > 0 },
-                                        countProblem =
-                                            when {
-                                                usage.counts_estimated -> "estimated_counts"
-                                                decoded == null -> "uncertain_count"
-                                                else -> null
-                                            },
+                                        countExact = decoded != null,
+                                        countsEstimated = usage.counts_estimated,
                                     ),
                                 )
                             },

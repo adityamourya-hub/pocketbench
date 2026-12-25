@@ -5,15 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ValidityTest {
-    private val good = Usage(inputTokens = 256, cachedTokens = 14, outputTokens = 128)
+    private val good = Usage(inputTokens = 256, cachedTokens = 14, outputTokens = 128, sdkTokensPerSecond = 10.0)
 
     private fun check(
         usage: Usage? = good,
         requested: Int = 128,
         failure: String? = null,
         leftForeground: Boolean = false,
-        needsExactCount: Boolean = true,
-    ) = Validity.reasonToReject(requested, usage, failure, leftForeground, needsExactCount)
+    ) = Validity.reasonToReject(requested, usage, failure, leftForeground)
 
     @Test fun `a full uninterrupted trial is valid`() = assertNull(check())
 
@@ -35,11 +34,16 @@ class ValidityTest {
     @Test fun `a cached prompt is rejected`() =
         assertEquals("prompt_cached", check(good.copy(cachedTokens = Validity.MAX_CACHED_TOKENS + 1)))
 
-    @Test fun `a count that cannot be trusted is rejected with its reason`() =
-        assertEquals("uncertain_count", check(good.copy(countProblem = "uncertain_count")))
+    @Test fun `estimated counts are rejected, because the engine's rate is built on them`() =
+        assertEquals("estimated_counts", check(good.copy(countsEstimated = true)))
 
-    @Test fun `trials that do not depend on the count survive without one`() =
-        assertNull(check(good.copy(countProblem = "uncertain_count"), needsExactCount = false))
+    @Test fun `not knowing the exact count is no reason to drop a trial`() = assertNull(check(good.copy(countExact = false)))
+
+    @Test fun `a trial without a rate says nothing about decode speed`() =
+        assertEquals("no_rate", check(good.copy(sdkTokensPerSecond = null)))
+
+    @Test fun `a one-token probe has no rate to give`() =
+        assertNull(check(good.copy(outputTokens = 1, sdkTokensPerSecond = null), requested = 1))
 
     @Test fun `leaving the app outranks other reasons, because it explains them`() =
         assertEquals("left_foreground", check(good.copy(outputTokens = 3), leftForeground = true))

@@ -19,11 +19,13 @@ data class Usage(
     val outputTokens: Int,
     /** What the engine itself reported, when that differs from what is believed. */
     val reportedTokens: Int = outputTokens,
-    /** The SDK's own figures. Kept for comparison, never used for baseline headline numbers. */
+    /** Tokens per second from the first text to the last, as measured inside the engine. */
     val sdkTokensPerSecond: Double? = null,
     val sdkTtftMs: Long? = null,
-    /** A reason code when [outputTokens] cannot be relied on. */
-    val countProblem: String? = null,
+    /** False when the model stopped early and the engine's count is known to be a little off. */
+    val countExact: Boolean = true,
+    /** True when the engine guessed its counts, which makes its rate a guess as well. */
+    val countsEstimated: Boolean = false,
 )
 
 /** What was actually tested. Two files can share a name and a quantization label and still differ. */

@@ -8,23 +8,20 @@ object Validity {
      */
     const val MAX_CACHED_TOKENS = 64
 
-    /**
-     * Null when the trial is valid, otherwise a stable reason code. A pair is evaluated by its token
-     * counts, so they have to be exact. A sustained iteration only uses the engine's own rate.
-     */
+    /** Null when the trial is valid, otherwise a stable reason code. */
     fun reasonToReject(
         requestedTokens: Int,
         usage: Usage?,
         failure: String?,
         leftForeground: Boolean,
-        needsExactCount: Boolean,
     ): String? =
         when {
             leftForeground -> "left_foreground"
             failure != null -> failure
             usage == null -> "no_result"
             usage.outputTokens < (requestedTokens + 1) / 2 -> "short_output"
-            needsExactCount && usage.countProblem != null -> usage.countProblem
+            usage.countsEstimated -> "estimated_counts"
+            requestedTokens > 1 && usage.sdkTokensPerSecond == null -> "no_rate"
             (usage.cachedTokens ?: 0) > MAX_CACHED_TOKENS -> "prompt_cached"
             else -> null
         }

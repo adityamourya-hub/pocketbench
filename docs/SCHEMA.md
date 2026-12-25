@@ -28,12 +28,14 @@ arbitrary zero. All others are durations.
 | `id` | `p256-3-long` is the long half of the third pair at 256 tokens. Sustained runs use `loop-1`, `loop-2` and so on |
 | `pair` | Trials evaluated together. Null in sustained runs |
 | `req_out`, `out` | Tokens requested and tokens decoded |
+| `out_exact` | Whether `out` is certain. False when the model stopped before the limit |
 | `out_reported` | The engine's own count, which can be lower. See [METHOD.md](METHOD.md#the-problem-with-what-the-engine-reports) |
 | `in`, `cached` | Prompt tokens, and how many came from the cache. Null when the engine does not say |
 | `wall_ns` | Request to final event |
 | `first_text_ns` | Request to first text of any kind |
 | `first_answer_ns` | Request to first text that is not reasoning |
-| `sdk_tps`, `sdk_ttft_ms` | The SDK's own figures, for comparison |
+| `sdk_tps` | Decode rate measured inside the engine. The source of decode speed |
+| `sdk_ttft_ms` | The SDK's time to first token, for comparison with `first_text_ns` |
 | `valid`, `reason` | Whether the trial counts, and if not, why. See [METHOD.md](METHOD.md#what-is-left-out) |
 
 ## Statuses

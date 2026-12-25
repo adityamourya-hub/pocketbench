@@ -8,7 +8,7 @@ class SummaryTest {
     private fun trial(pair: String?, requested: Int, wallMs: Long, valid: Boolean = true, sdk: Double? = null, start: Long = 0) =
         Record.Trial(
             id = "$pair-$requested", pair = pair, startNanos = start * 1_000_000, requestedTokens = requested,
-            inputTokens = 100, cachedTokens = 0, outputTokens = requested, reportedTokens = requested, wallNanos = wallMs * 1_000_000,
+            inputTokens = 100, cachedTokens = 0, outputTokens = requested, reportedTokens = requested, countExact = true, wallNanos = wallMs * 1_000_000,
             firstTextNanos = null, firstAnswerNanos = null, sdkTokensPerSecond = sdk, sdkTtftMs = null,
             valid = valid, reason = if (valid) null else "short_output",
         )
@@ -17,10 +17,10 @@ class SummaryTest {
     fun `reports the median and range per prompt size, from valid pairs only`() {
         val records =
             listOf(
-                trial("p64-1", 1, 600), trial("p64-1", 101, 10_600), // 10 tok/s
-                trial("p64-2", 1, 600), trial("p64-2", 101, 5_600), // 20 tok/s
-                trial("p64-3", 1, 600), trial("p64-3", 101, 4_600), // 25 tok/s
-                trial("p64-4", 1, 600), trial("p64-4", 101, 1_600, valid = false),
+                trial("p64-1", 1, 600), trial("p64-1", 101, 10_600, sdk = 10.0),
+                trial("p64-2", 1, 600), trial("p64-2", 101, 5_600, sdk = 20.0),
+                trial("p64-3", 1, 600), trial("p64-3", 101, 4_600, sdk = 25.0),
+                trial("p64-4", 1, 600), trial("p64-4", 101, 1_600, valid = false, sdk = 90.0),
             )
         val row = Summary.of(records).baseline.single()
         assertEquals("p64", row.label)
@@ -34,10 +34,10 @@ class SummaryTest {
     fun `rows stay in size order when an early pair is excluded`() {
         val records =
             listOf(
-                trial("p64-1", 1, 600), trial("p64-1", 101, 10_600, valid = false),
-                trial("p1024-1", 1, 600), trial("p1024-1", 101, 10_600),
-                trial("p256-1", 1, 600), trial("p256-1", 101, 10_600),
-                trial("p64-2", 1, 600), trial("p64-2", 101, 10_600),
+                trial("p64-1", 1, 600), trial("p64-1", 101, 10_600, sdk = 10.0, valid = false),
+                trial("p1024-1", 1, 600), trial("p1024-1", 101, 10_600, sdk = 10.0),
+                trial("p256-1", 1, 600), trial("p256-1", 101, 10_600, sdk = 10.0),
+                trial("p64-2", 1, 600), trial("p64-2", 101, 10_600, sdk = 10.0),
             )
         assertEquals(listOf("p64", "p256", "p1024"), Summary.of(records).baseline.map { it.label })
     }

@@ -14,11 +14,15 @@ SDK, plus a Python tool that turns the raw data into reports and comparisons.
 *A report made from simulated data. No published phone results exist yet:
 [yours could be the first](CONTRIBUTING.md#sharing-results).*
 
+![The app: choosing a model and test, results of a sustained run, and the dark theme](docs/images/app.png)
+
+*The app in an emulator. The speeds belong to the computer it ran on, not to a phone.*
+
 ## What it does differently
 
-- **Timing that is checked twice.** The engine reports its first token late and miscounts the rest.
-  PocketBench times two generations of different length and subtracts them, then compares the result
-  with an independent figure. [How and why](docs/METHOD.md).
+- **Speeds that are measured twice.** The engine reports its first token late, miscounts tokens and
+  leaves out prefill. PocketBench works around all three and checks decode speed with a second,
+  independent measurement. [How and why](docs/METHOD.md).
 - **Sustained load.** Ten minutes without a pause, with temperature alongside speed.
 - **Bad trials are shown, not hidden.** If the app lost the foreground or the model stopped early, the
   trial is kept, explained and left out of the results.

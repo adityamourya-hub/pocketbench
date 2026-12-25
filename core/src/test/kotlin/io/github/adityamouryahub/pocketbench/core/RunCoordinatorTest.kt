@@ -105,13 +105,10 @@ class RunCoordinatorTest {
     }
 
     @Test
-    fun `an uncertain token count spoils a pair but not a sustained iteration`() {
-        engine.countProblem = "uncertain_count"
+    fun `a model that stops early keeps its trial, marked as not exactly counted`() {
+        engine.countExact = false
         run(small)
-        assertTrue(sink.trials.all { it.reason == "uncertain_count" })
-        sink.records.clear()
-        run(sustained)
-        assertTrue(sink.trials.all { it.valid })
+        assertTrue(sink.trials.all { it.valid && !it.countExact })
     }
 
     @Test

@@ -107,6 +107,10 @@ private val Gap = Arrangement.spacedBy(12.dp)
 private fun PaddingValues.withMargin() =
     PaddingValues(start = 16.dp, end = 16.dp, top = calculateTopPadding() + 16.dp, bottom = calculateBottomPadding() + 24.dp)
 
+/** For lists, which keep clear of the status bar themselves so that nothing scrolls beneath it. */
+private fun PaddingValues.belowStatusBar() =
+    PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = calculateBottomPadding() + 24.dp)
+
 @Composable
 private fun Title(text: String, below: String? = null) {
     Column(Modifier.padding(horizontal = 4.dp)) {
@@ -122,7 +126,7 @@ private fun Title(text: String, below: String? = null) {
 
 @Composable
 private fun Home(state: UiState, actions: Actions, padding: PaddingValues) {
-    LazyColumn(Modifier.fillMaxSize().testTag("home"), contentPadding = padding.withMargin(), verticalArrangement = Gap) {
+    LazyColumn(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).testTag("home"), contentPadding = padding.belowStatusBar(), verticalArrangement = Gap) {
         item { Title("PocketBench", "Measures how fast a language model really runs on this phone.") }
         item { Models(state, actions) }
         item { Plans(state.plan, actions) }
@@ -334,7 +338,7 @@ private fun Result(screen: Screen.Result, actions: Actions, padding: PaddingValu
     val model = screen.records.firstNotNullOfOrNull { it as? Record.Model }
     var deleting by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = actions::goHome)
-    LazyColumn(Modifier.fillMaxSize().testTag("result"), contentPadding = padding.withMargin(), verticalArrangement = Gap) {
+    LazyColumn(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).testTag("result"), contentPadding = padding.belowStatusBar(), verticalArrangement = Gap) {
         item {
             val plan = header?.planId?.let { TestPlan.byId(it)?.title() ?: it }.orEmpty()
             Title(model?.name ?: "No model loaded", listOfNotNull(plan, header?.createdAt?.asDate()).joinToString(", "))
@@ -395,7 +399,7 @@ private fun BaselineResult(rows: List<Summary.Row>) {
                 Column(Modifier.weight(1f)) {
                     Text("${row.label.removePrefix("p")}-token prompt", style = MaterialTheme.typography.bodyLarge)
                     val prefill = row.prefillMedian?.let { ", reads the prompt at ${figure(it)}" }.orEmpty()
-                    Quiet("${figure(row.decodeMin)} to ${figure(row.decodeMax)} over ${row.pairs} pairs$prefill")
+                    Quiet("${figure(row.decodeMin)} to ${figure(row.decodeMax)} over ${row.pairs} runs$prefill")
                 }
                 Text(
                     figure(row.decodeMedian),

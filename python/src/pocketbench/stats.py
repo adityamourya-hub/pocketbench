@@ -1,12 +1,13 @@
 """Every published number is computed here, from the raw times in a session file.
 
-``TwoPoint.kt`` in the app implements the same formula. Both are held to
-``schema/vectors/two_point.json``.
+``PairResult.kt`` and ``TwoPoint.kt`` in the app implement the same rules. Both languages are held to the
+vectors in ``schema/vectors``.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+from contextlib import suppress
 from dataclasses import dataclass
 from statistics import median
 
@@ -43,10 +44,11 @@ class Estimate:
 
 
 def two_point(short: Generation, long: Generation, tail_steps: int) -> Estimate:
-    """Decode and prefill speed from two generations that differ only in length.
+    """Decode and prefill speed from the difference of two generations. The cross-check, not the result.
 
     A generation of n tokens costs ``prefill + (n + tail_steps) * step``, where the tail is any decoding
-    the engine does after the last token. Subtracting two cancels the prefill and every fixed cost.
+    the engine does after the last token. Subtracting two cancels the prefill, but only as far as it took
+    equally long both times. On long prompts, ordinary variation there is large next to the decode time.
     """
     extra_tokens = long.output_tokens - short.output_tokens
     if extra_tokens < 1:
@@ -63,6 +65,33 @@ def two_point(short: Generation, long: Generation, tail_steps: int) -> Estimate:
         return Estimate(1e9 / step_ns, None, None)
     prefill_tps = short.prefill_tokens / (prefill_ms / 1e3) if short.prefill_tokens > 0 else None
     return Estimate(1e9 / step_ns, prefill_ms, prefill_tps)
+
+
+@dataclass(frozen=True)
+class PairResult:
+    decode_tps: float
+    prefill_ms: float | None
+    prefill_tps: float | None
+    paired_tps: float | None
+
+
+def evaluate_pair(short: dict, long: dict, tail_steps: int) -> PairResult:
+    """Decode speed is the engine's rate over the long half, which spans only decoding.
+
+    Prefill is what remains of the short half once its own decoding is taken off. ``paired_tps`` gets the
+    decode speed a second way, purely to check the first. It needs exact token counts.
+    """
+    rate = long["sdk_tps"]
+    first = generation(short)
+    prefill_ms = first.wall_ns / 1e6 - (first.output_tokens + tail_steps) * 1e3 / rate
+    paired = None
+    if short["out_exact"] and long["out_exact"]:
+        with suppress(Rejected):
+            paired = two_point(first, generation(long), tail_steps).decode_tps
+    if prefill_ms <= 0:
+        return PairResult(rate, None, None, paired)
+    prefill_tps = first.prefill_tokens / (prefill_ms / 1e3) if first.prefill_tokens > 0 else None
+    return PairResult(rate, prefill_ms, prefill_tps, paired)
 
 
 @dataclass(frozen=True)
@@ -98,14 +127,12 @@ class BaselineRow:
     decode: Spread
     prefill: Spread | None
     first_text_ms: Spread | None
-    sdk_decode: Spread | None
+    paired: Spread | None
 
     @property
     def disagreement(self) -> float:
         """How far apart the two independent ways of measuring decode speed are, as a share."""
-        if not self.sdk_decode:
-            return 0.0
-        return abs(self.decode.median / self.sdk_decode.median - 1)
+        return abs(self.paired.median / self.decode.median - 1) if self.paired else 0.0
 
 
 @dataclass(frozen=True)
@@ -144,7 +171,7 @@ def analyse(session: Session) -> Analysis:
     start = loop[0]["start_ns"] if loop else 0
     stop = loop[-1]["start_ns"] + loop[-1]["wall_ns"] if loop else 0
     return Analysis(
-        baseline=_baseline(valid, excluded, (session.model or {}).get("tail_steps", 0)),
+        baseline=_baseline(valid, (session.model or {}).get("tail_steps", 0)),
         sustained=[Point((t["start_ns"] - start) / 1e9, t["sdk_tps"]) for t in loop],
         headroom=[
             Point((s["at_ns"] - start) / 1e9, s["headroom"])
@@ -159,25 +186,20 @@ def analyse(session: Session) -> Analysis:
     )
 
 
-def _baseline(valid: list[dict], excluded: Counter, tail_steps: int) -> list[BaselineRow]:
+def _baseline(valid: list[dict], tail_steps: int) -> list[BaselineRow]:
     pairs: dict[str, list[dict]] = {}
     for trial in valid:
         if trial["pair"]:
             pairs.setdefault(trial["pair"], []).append(trial)
-    groups: dict[str, list[tuple[Estimate, dict]]] = {}
+    groups: dict[str, list[tuple[PairResult, dict]]] = {}
     for name, trials in pairs.items():
         if len(trials) != 2:
             continue  # the other half was excluded and is already counted
         short, long = sorted(trials, key=lambda t: t["req_out"])
-        try:
-            estimate = two_point(generation(short), generation(long), tail_steps)
-        except Rejected as error:
-            excluded[error.reason] += 1
-            continue
-        groups.setdefault(name.rsplit("-", 1)[0], []).append((estimate, long))
+        groups.setdefault(name.rsplit("-", 1)[0], []).append((evaluate_pair(short, long, tail_steps), long))
     rows = []
     for label, items in groups.items():
-        decode = spread(e.decode_tps for e, _ in items)
+        decode = spread(r.decode_tps for r, _ in items)
         assert decode is not None
         rows.append(
             BaselineRow(
@@ -185,9 +207,9 @@ def _baseline(valid: list[dict], excluded: Counter, tail_steps: int) -> list[Bas
                 prompt_tokens=round(median(t["in"] for _, t in items)),
                 pairs=len(items),
                 decode=decode,
-                prefill=spread(e.prefill_tps for e, _ in items),
+                prefill=spread(r.prefill_tps for r, _ in items),
                 first_text_ms=spread(_ms(t.get("first_text_ns")) for _, t in items),
-                sdk_decode=spread(t.get("sdk_tps") for _, t in items),
+                paired=spread(r.paired_tps for r, _ in items),
             )
         )
     # Sorted by size, not by appearance: excluding a pair must not reshuffle the results.

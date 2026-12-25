@@ -1,0 +1,40 @@
+{
+  "description": "Shared test vectors for evaluating a pair of trials. Both the Kotlin core and the Python tool must reproduce these.",
+  "cases": [
+    {
+      "name": "engine that stops right after the last token",
+      "tail_steps": 0,
+      "short": {"wall_ns": 900000000, "in": 260, "cached": null, "out": 1, "out_exact": true, "sdk_tps": 1.1},
+      "long": {"wall_ns": 13600000000, "in": 260, "cached": null, "out": 128, "out_exact": true, "sdk_tps": 10.0},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 325.0, "paired_tps": 10.0}
+    },
+    {
+      "name": "engine with one extra step and a prompt cache",
+      "tail_steps": 1,
+      "short": {"wall_ns": 1000000000, "in": 260, "cached": 10, "out": 1, "out_exact": true, "sdk_tps": 1.0},
+      "long": {"wall_ns": 13700000000, "in": 260, "cached": 10, "out": 128, "out_exact": true, "sdk_tps": 10.0},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 312.5, "paired_tps": 10.0}
+    },
+    {
+      "name": "slower prefill in the long half moves the cross-check but not the result",
+      "tail_steps": 0,
+      "short": {"wall_ns": 900000000, "in": 260, "cached": null, "out": 1, "out_exact": true, "sdk_tps": 1.1},
+      "long": {"wall_ns": 16140000000, "in": 260, "cached": null, "out": 128, "out_exact": true, "sdk_tps": 10.0},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 325.0, "paired_tps": 8.333333333333334}
+    },
+    {
+      "name": "model stopped early: the rate still holds, the cross-check does not apply",
+      "tail_steps": 0,
+      "short": {"wall_ns": 900000000, "in": 260, "cached": null, "out": 1, "out_exact": true, "sdk_tps": 1.1},
+      "long": {"wall_ns": 10100000000, "in": 260, "cached": null, "out": 90, "out_exact": false, "sdk_tps": 10.0},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 325.0, "paired_tps": null}
+    },
+    {
+      "name": "prefill smaller than the noise is reported as unknown",
+      "tail_steps": 0,
+      "short": {"wall_ns": 90000000, "in": 20, "cached": null, "out": 1, "out_exact": true, "sdk_tps": 11.0},
+      "long": {"wall_ns": 12800000000, "in": 20, "cached": null, "out": 128, "out_exact": true, "sdk_tps": 10.0},
+      "expect": {"decode_tps": 10.0, "prefill_ms": null, "prefill_tps": null, "paired_tps": 9.99213217938631}
+    }
+  ]
+}

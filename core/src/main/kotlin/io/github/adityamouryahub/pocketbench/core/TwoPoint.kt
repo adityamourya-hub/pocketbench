@@ -27,13 +27,15 @@ sealed interface TwoPointResult {
 }
 
 /**
- * Derives decode and prefill speed from two generations of different length.
+ * Derives decode speed, and prefill along with it, from two generations of different length.
  *
  * A generation of n tokens costs `prefill + (n + tailSteps) * step`, where the tail is any decoding
  * the engine does after the last token. Subtracting two generations removes the prefill and every
  * fixed cost, so the decode speed does not depend on when text was released to the app.
  *
- * `pocketbench/stats.py` implements the same formula. Both are held to
+ * It does depend on the prefill taking equally long both times. On long prompts, ordinary variation there
+ * is large next to the decode time, which is why this is the cross-check and not the result. See
+ * [PairResult]. `pocketbench/stats.py` implements the same formula, held to the same vectors in
  * `schema/vectors/two_point.json`.
  */
 object TwoPoint {

@@ -35,7 +35,7 @@ class FakeEngine(
     var cleanFinishes = 0
     var unloads = 0
     var loadError: Throwable? = null
-    var countProblem: String? = null
+    var countExact = true
     var reportedShort = 0
 
     /** Per-generation overrides, keyed by zero-based generation number. */
@@ -73,7 +73,7 @@ class FakeEngine(
             clock.advanceMs(stepMs * tailSteps)
             val input = request.prompt.split(" ").size
             afterGeneration(number)
-            emit(EngineEvent.Done(clock.nanos(), Usage(input, cachedTokens = cachedTokens, outputTokens = tokens, reportedTokens = tokens - reportedShort, sdkTokensPerSecond = 1000 / stepMs, countProblem = countProblem)))
+            emit(EngineEvent.Done(clock.nanos(), Usage(input, cachedTokens = cachedTokens, outputTokens = tokens, reportedTokens = tokens - reportedShort, sdkTokensPerSecond = 1000 / stepMs, countExact = countExact)))
             // The SDK treats a collector that leaves early as a request to cancel.
             repeat(3) { yield() }
             cleanFinishes++

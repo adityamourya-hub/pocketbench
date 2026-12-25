@@ -217,6 +217,9 @@
             "null"
           ]
         },
+        "out_exact": {
+          "type": "boolean"
+        },
         "wall_ns": {
           "type": "integer"
         },
@@ -264,6 +267,7 @@
         "cached",
         "out",
         "out_reported",
+        "out_exact",
         "wall_ns",
         "first_text_ns",
         "first_answer_ns",

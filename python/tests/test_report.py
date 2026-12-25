@@ -45,7 +45,7 @@ def test_two_methods_that_disagree_raise_a_flag(baseline_file):
     loaded = session.load(baseline_file)
     assert "two timing methods" not in report.render(loaded)
     for trial in loaded.trials:
-        trial["sdk_tps"] = trial["sdk_tps"] * 1.3
+        trial["sdk_tps"] *= 1.3
     assert "two timing methods" in report.render(loaded)
 
 

@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v0.1.0. Everything in CI has to pass, including the run on a device, and the APK
+# Push a tag such as v0.1.0, or publish a release with a new tag on the website. Everything in CI has to pass, including the run on a device, and the APK
 # that was tested is the one that is published.
 on:
   push:
@@ -48,4 +48,10 @@ jobs:
           `pocketbench run` can start tests and read results over adb. Each release is signed with a new
           debug key: uninstall the previous version first, and share any sessions you want to keep.
           NOTES
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --title "PocketBench $version" --notes-file notes.md
+          # A release drafted on the GitHub website exists before this runs. Fill it in instead of failing.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "PocketBench $version" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" --title "PocketBench $version" --notes-file notes.md
+          fi

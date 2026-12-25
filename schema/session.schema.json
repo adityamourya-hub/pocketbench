@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/adityamourya-hub/pocketbench/schema/session.schema.json",
+  "title": "PocketBench session record",
+  "description": "One line of a session file. See docs/SCHEMA.md.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "header"
+        },
+        "schema": {
+          "const": 1
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "app_version": {
+          "type": "string"
+        },
+        "sdk_version": {
+          "type": "string"
+        },
+        "plan_id": {
+          "type": "string"
+        },
+        "plan_version": {
+          "type": "integer"
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "manufacturer": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "soc": {
+              "type": "string"
+            },
+            "android_sdk": {
+              "type": "integer"
+            },
+            "cores": {
+              "type": "integer"
+            },
+            "ram_bytes": {
+              "type": "integer"
+            },
+            "threads_inferred": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "manufacturer",
+            "model",
+            "soc",
+            "android_sdk",
+            "cores",
+            "ram_bytes",
+            "threads_inferred"
+          ]
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "ok",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "t",
+        "schema",
+        "session_id",
+        "created_at",
+        "app_version",
+        "sdk_version",
+        "plan_id",
+        "plan_version",
+        "device",
+        "conditions"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "model"
+        },
+        "at_ns": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "quantization": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "context_length": {
+          "type": "integer"
+        },
+        "backend": {
+          "type": "string"
+        },
+        "load_ns": {
+          "type": "integer"
+        },
+        "first_load": {
+          "type": "boolean"
+        },
+        "tail_steps": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "t",
+        "at_ns",
+        "id",
+        "name",
+        "file",
+        "quantization",
+        "sha256",
+        "size_bytes",
+        "context_length",
+        "backend",
+        "load_ns",
+        "first_load",
+        "tail_steps"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "trial"
+        },
+        "id": {
+          "type": "string"
+        },
+        "pair": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start_ns": {
+          "type": "integer"
+        },
+        "req_out": {
+          "type": "integer"
+        },
+        "in": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cached": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "out": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "out_reported": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "wall_ns": {
+          "type": "integer"
+        },
+        "first_text_ns": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "first_answer_ns": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sdk_tps": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sdk_ttft_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "id",
+        "pair",
+        "start_ns",
+        "req_out",
+        "in",
+        "cached",
+        "out",
+        "out_reported",
+        "wall_ns",
+        "first_text_ns",
+        "first_answer_ns",
+        "sdk_tps",
+        "sdk_ttft_ms",
+        "valid",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "sample"
+        },
+        "at_ns": {
+          "type": "integer"
+        },
+        "rss_kb": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "rss_file_kb": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "rss_private_kb": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cpu_mhz": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "headroom": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "thermal_status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "battery_c": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "at_ns",
+        "rss_kb",
+        "rss_file_kb",
+        "rss_private_kb",
+        "cpu_mhz",
+        "headroom",
+        "thermal_status",
+        "battery_c"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "event"
+        },
+        "at_ns": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "waited_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "met": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "at_ns",
+        "kind",
+        "waited_ms",
+        "met",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "end"
+        },
+        "at_ns": {
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "cancelled",
+            "refused",
+            "load_failed",
+            "engine_hung",
+            "stopped_hot",
+            "failed"
+          ]
+        },
+        "valid": {
+          "type": "integer"
+        },
+        "invalid": {
+          "type": "integer"
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "at_ns",
+        "status",
+        "valid",
+        "invalid",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "t": {
+          "const": "crash"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "t",
+        "reason",
+        "description"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

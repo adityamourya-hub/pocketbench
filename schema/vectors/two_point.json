@@ -1,0 +1,61 @@
+{
+  "description": "Shared test vectors for the two-point timing formula. Both the Kotlin core and the Python tool must reproduce these.",
+  "cases": [
+    {
+      "name": "exact: 10 tok/s decode, 800 ms prefill",
+      "tail_steps": 1,
+      "short": {"wall_ns": 1000000000, "in": 260, "cached": 10, "out": 1},
+      "long": {"wall_ns": 13700000000, "in": 260, "cached": 10, "out": 128},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 312.5}
+    },
+    {
+      "name": "engine that stops right after the last token",
+      "tail_steps": 0,
+      "short": {"wall_ns": 900000000, "in": 260, "cached": null, "out": 1},
+      "long": {"wall_ns": 13600000000, "in": 260, "cached": null, "out": 128},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 325.0}
+    },
+    {
+      "name": "long run ended early at 96 tokens; actual count is used, not the requested one",
+      "tail_steps": 1,
+      "short": {"wall_ns": 1000000000, "in": 260, "cached": 10, "out": 1},
+      "long": {"wall_ns": 10500000000, "in": 260, "cached": 10, "out": 96},
+      "expect": {"decode_tps": 10.0, "prefill_ms": 800.0, "prefill_tps": 312.5}
+    },
+    {
+      "name": "one token of prompt difference is within tolerance",
+      "tail_steps": 1,
+      "short": {"wall_ns": 500000000, "in": 100, "cached": 0, "out": 1},
+      "long": {"wall_ns": 6850000000, "in": 101, "cached": 0, "out": 128},
+      "expect": {"decode_tps": 20.0, "prefill_ms": 400.0, "prefill_tps": 250.0}
+    },
+    {
+      "name": "long run hit the prompt cache, so the prefill costs do not cancel",
+      "tail_steps": 1,
+      "short": {"wall_ns": 1000000000, "in": 260, "cached": 10, "out": 1},
+      "long": {"wall_ns": 12900000000, "in": 260, "cached": 259, "out": 128},
+      "expect": {"rejected": "prefill_mismatch"}
+    },
+    {
+      "name": "long run was not slower than the short one",
+      "tail_steps": 1,
+      "short": {"wall_ns": 2000000000, "in": 260, "cached": 10, "out": 1},
+      "long": {"wall_ns": 1900000000, "in": 260, "cached": 10, "out": 128},
+      "expect": {"rejected": "non_positive_difference"}
+    },
+    {
+      "name": "both runs produced the same number of tokens",
+      "tail_steps": 1,
+      "short": {"wall_ns": 1000000000, "in": 260, "cached": 10, "out": 1},
+      "long": {"wall_ns": 1100000000, "in": 260, "cached": 10, "out": 1},
+      "expect": {"rejected": "same_length"}
+    },
+    {
+      "name": "noise makes prefill come out negative; decode speed is still reported",
+      "tail_steps": 1,
+      "short": {"wall_ns": 150000000, "in": 20, "cached": 10, "out": 1},
+      "long": {"wall_ns": 12850000000, "in": 20, "cached": 10, "out": 128},
+      "expect": {"decode_tps": 10.0, "prefill_ms": null, "prefill_tps": null}
+    }
+  ]
+}

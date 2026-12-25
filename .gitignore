@@ -1,0 +1,24 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+*.apk
+*.keystore
+*.jks
+
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Sessions and reports made while working. Examples worth keeping live in schema/ and docs/.
+/*.jsonl
+/*.html
+/python/*.jsonl
+/python/*.html
